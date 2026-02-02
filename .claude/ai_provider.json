@@ -1,0 +1,13 @@
+{
+  "active_provider": "claude",
+  "providers": {
+    "claude": {
+      "cli": "claude",
+      "resume_flag": "--resume"
+    },
+    "gemini": {
+      "cli": "gemini",
+      "resume_flag": ""
+    }
+  }
+}

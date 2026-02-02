@@ -32,10 +32,10 @@ Similar to having a quick launcher for your vault.
 The command will be an alias that:
 
 - Changes to the vault directory: `cd /path/to/your/vault`
-- Tries to resume existing session: `claude --resume 2>/dev/null`
-- Falls back to new session if no existing one: `|| claude`
+- Launches the AI CLI via the provider router: `bash .scripts/route-provider.sh`
+  (reads `.claude/ai_provider.json`, handles resume and provider selection)
 - All in one command with properly escaped path:
-  `(cd "/path/to/vault" && (claude --resume 2>/dev/null || claude))`
+  `(cd "/path/to/vault" && bash .scripts/route-provider.sh)`
 
 **Important:** The path must be properly escaped to handle spaces and special
 characters.
@@ -151,13 +151,13 @@ echo "📝 Config file: $CONFIG_FILE"
    if [ "$SHELL_TYPE" = "fish" ]; then
      # Fish uses function syntax, not alias
      COMMAND_TEXT="function claudesidian
-    cd \"$ESCAPED_PATH\" && (claude --resume 2>/dev/null; or claude)
+    cd \"$ESCAPED_PATH\" && bash .scripts/route-provider.sh
     cd -
    end"
    else
      # Bash/Zsh use alias syntax
      # IMPORTANT: Use double quotes around $ESCAPED_PATH to preserve escaping
-     COMMAND_TEXT="alias claudesidian='(cd \"$ESCAPED_PATH\" && (claude --resume 2>/dev/null || claude))'"
+     COMMAND_TEXT="alias claudesidian='(cd \"$ESCAPED_PATH\" && bash .scripts/route-provider.sh)'"
    fi
    ```
 8. **Remove old command if replacing**:
@@ -188,7 +188,7 @@ echo "📝 Config file: $CONFIG_FILE"
 💾 Backup created: /home/user/.zshrc.backup-20250107-143025
 
 ✅ Installed! Added to /home/user/.zshrc:
-   alias claudesidian='(cd "/home/user/My Obsidian Vault" && (claude --resume 2>/dev/null || claude))'
+   alias claudesidian='(cd "/home/user/My Obsidian Vault" && bash .scripts/route-provider.sh)'
 
 🔄 To activate, run:
    source ~/.zshrc
@@ -211,7 +211,7 @@ echo "📝 Config file: $CONFIG_FILE"
 
 ✅ Installed! Added to /home/user/.config/fish/config.fish:
    function claudesidian
-    cd "/home/user/My Obsidian Vault" && (claude --resume 2>/dev/null; or claude)
+    cd "/home/user/My Obsidian Vault" && bash .scripts/route-provider.sh
     cd -
 end
 
@@ -278,7 +278,8 @@ If anything goes wrong, restore from: `$CONFIG_FILE.backup-YYYYMMDD-HHMMSS`
 
 - The command uses a subshell `()` (or `cd -` in Fish) so it returns to your
   original directory after
-- Automatically tries to resume existing sessions, falls back to new session
+- Launches the AI CLI configured in `.claude/ai_provider.json` via
+  `.scripts/route-provider.sh` (handles resume and provider switching)
 - If alias/function already exists, asks user if they want to replace it
 - Always shows what will be added before modifying config files
 - **Always creates timestamped backup** of config file before modifying (format:
@@ -314,30 +315,28 @@ Install for specific shell (override auto-detection):
 **Bash/Zsh (alias with subshell):**
 
 ```bash
-alias claudesidian='(cd "/path/to/vault" && (claude --resume 2>/dev/null || claude))'
+alias claudesidian='(cd "/path/to/vault" && bash .scripts/route-provider.sh)'
 ```
 
 1. `(cd "/path/to/vault" && ...)` - Subshell that changes directory temporarily
    (path is double-quoted for safety)
-2. `claude --resume 2>/dev/null` - Tries to resume existing session, suppresses
-   error
-3. `|| claude` - If resume fails (no session), starts new session
-4. After Claude exits, subshell closes and returns to original directory
+2. `bash .scripts/route-provider.sh` - Reads `.claude/ai_provider.json`, resolves
+   the active provider, verifies the CLI is installed, and launches it (tries
+   resume first if the provider supports it)
+3. After the CLI exits, subshell closes and returns to original directory
    automatically
 
 **Fish (function with cd -):**
 
 ```fish
 function claudesidian
-    cd "/path/to/vault" && (claude --resume 2>/dev/null; or claude)
+    cd "/path/to/vault" && bash .scripts/route-provider.sh
     cd -
 end
 ```
 
 1. `cd "/path/to/vault"` - Changes to vault directory (path is double-quoted for
    safety)
-2. `claude --resume 2>/dev/null` - Tries to resume existing session, suppresses
-   error
-3. `; or claude` - If resume fails (no session), starts new session (Fish
-   syntax)
-4. `cd -` - Returns to previous directory after Claude exits
+2. `bash .scripts/route-provider.sh` - Same as Bash/Zsh: routes to the active
+   AI provider configured in `.claude/ai_provider.json`
+3. `cd -` - Returns to previous directory after the CLI exits
